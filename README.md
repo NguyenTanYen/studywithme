@@ -13,13 +13,13 @@ Người dùng phải **đăng ký / đăng nhập** mới xem và tải đượ
 | Xác thực | JWT (jose) lưu trong cookie httpOnly, mật khẩu băm bcrypt |
 | Lưu file | Driver `local` (máy cá nhân) hoặc `s3` (Cloudflare R2 / Backblaze B2 / Supabase Storage / AWS S3) |
 
-Deploy miễn phí đề xuất: **Vercel Hobby** (web) + **Neon** (PostgreSQL) + **Cloudflare R2** (file).
+Deploy miễn phí đề xuất: **Vercel Hobby** (web) + **Neon** (PostgreSQL) + **Backblaze B2** (file).
 
 ## 2. Chức năng hiện có
 
 **Khách:** xem trang chủ, thư viện, lọc theo lớp / môn / loại / từ khoá, xem thông tin tài liệu (không xem/tải được file).
 
-**Thành viên:** đăng ký, đăng nhập, xem trực tuyến (PDF, ảnh; Word/PowerPoint/Excel qua Office Viewer khi dùng R2), tải xuống, đổi mật khẩu.
+**Thành viên:** đăng ký, đăng nhập, xem trực tuyến (PDF, ảnh; Word/PowerPoint/Excel qua Office Viewer khi dùng kho lưu trữ S3), tải xuống, đổi mật khẩu.
 
 **Admin:**
 - Tổng quan: số tài liệu, tài liệu ẩn, người dùng, tài khoản bị khoá, lượt xem/tải.
@@ -60,22 +60,16 @@ Khi chạy local để `STORAGE_DRIVER="local"`, file lưu ở thư mục `uploa
 2. Copy **connection string** (bản *pooled*) → đây là `DATABASE_URL`.
 3. Trên máy bạn, điền `DATABASE_URL` đó vào `.env` rồi chạy `npm run db:migrate` và `npm run db:seed`.
 
-### Bước 2 – Lưu file Cloudflare R2
-1. Cloudflare Dashboard → **R2** → Create bucket (ví dụ `tailieu`). Để bucket **private** (không bật public access).
-2. R2 → **Manage API tokens** → tạo token quyền *Object Read & Write* cho bucket → lấy `Access Key ID`, `Secret Access Key`.
-3. Endpoint: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
-4. Bucket → Settings → **CORS policy**, dán (đổi domain thành domain Vercel của bạn):
-```json
-[
-  {
-    "AllowedOrigins": ["https://ten-du-an.vercel.app", "http://localhost:3000"],
-    "AllowedMethods": ["PUT", "GET", "HEAD"],
-    "AllowedHeaders": ["Content-Type"],
-    "MaxAgeSeconds": 3600
-  }
-]
-```
-> Nếu Cloudflare yêu cầu thêm phương thức thanh toán để bật R2 mà bạn không muốn, có thể dùng Backblaze B2 (S3-compatible) – chỉ cần đổi các biến `S3_*`.
+### Bước 2 – Lưu file Backblaze B2 (miễn phí 10 GB, không cần thẻ)
+1. Đăng ký https://www.backblaze.com/sign-up/cloud-storage → chọn region (VD: US West).
+2. **Buckets → Create a Bucket**: tên `studywithme-<chuỗi riêng>` (tên phải duy nhất toàn cầu), **Files in Bucket: Private**, các mục khác để mặc định.
+3. Ghi lại **Endpoint** của bucket (VD `s3.us-west-004.backblazeb2.com`).
+4. **Application Keys → Add a New Application Key**: chỉ cho bucket vừa tạo, quyền **Read and Write** → lưu `keyID` và `applicationKey` (chỉ hiện 1 lần).
+5. Điền vào `.env`: `S3_ENDPOINT=https://<endpoint>`, `S3_REGION=<us-west-004>`, `S3_BUCKET`, `S3_ACCESS_KEY_ID=<keyID>`, `S3_SECRET_ACCESS_KEY=<applicationKey>`.
+6. Kiểm tra: `npm run storage:check` (ghi/đọc/xoá thử 1 file).
+7. Sau khi có domain Vercel: đặt `CORS_ORIGINS="https://<domain>.vercel.app,http://localhost:3000"` rồi chạy `npm run storage:cors`.
+
+> Dùng Cloudflare R2 (cần gắn thẻ) hoặc Neon Object Storage (đặt `S3_FORCE_PATH_STYLE="true"`) cũng chỉ cần đổi các biến `S3_*`.
 
 ### Bước 3 – Vercel
 1. Đẩy code lên GitHub.
@@ -87,10 +81,10 @@ Khi chạy local để `STORAGE_DRIVER="local"`, file lưu ở thư mục `uploa
 | `DATABASE_URL` | connection string Neon |
 | `AUTH_SECRET` | chuỗi ngẫu nhiên ≥ 32 ký tự |
 | `STORAGE_DRIVER` | `s3` |
-| `S3_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| `S3_REGION` | `auto` |
+| `S3_ENDPOINT` | `https://s3.<region>.backblazeb2.com` |
+| `S3_REGION` | VD `us-west-004` |
 | `S3_BUCKET` | tên bucket |
-| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | từ R2 token |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | keyID / applicationKey của B2 |
 | `MAX_UPLOAD_MB` | `50` |
 
 4. Deploy → đăng nhập bằng tài khoản admin đã seed.
@@ -100,7 +94,7 @@ Khi chạy local để `STORAGE_DRIVER="local"`, file lưu ở thư mục `uploa
 ### Giới hạn gói miễn phí (cần tự kiểm tra lại vì nhà cung cấp có thể đổi)
 - Vercel Hobby: chỉ dùng cho dự án cá nhân, phi thương mại.
 - Neon Free: ~0.5–1 GB dữ liệu (chỉ lưu metadata nên rất dư), tự “ngủ” khi rảnh và thức dậy khi có truy cập (lần đầu chậm ~1 giây).
-- Cloudflare R2 Free: 10 GB lưu trữ/tháng, không tính phí băng thông tải xuống.
+- Backblaze B2 Free: 10 GB lưu trữ, không cần thẻ; băng thông tải xuống miễn phí tới 3 lần dung lượng đang lưu.
 
 ## 6. Cấu trúc thư mục
 

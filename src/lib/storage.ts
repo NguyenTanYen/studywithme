@@ -20,6 +20,8 @@ function getS3() {
     s3 = new S3Client({
       region: process.env.S3_REGION || "auto",
       endpoint: process.env.S3_ENDPOINT || undefined,
+      // Bật khi nhà cung cấp chỉ hỗ trợ dạng endpoint/bucket/key (VD: Neon Object Storage)
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
       credentials: {
         accessKeyId: process.env.S3_ACCESS_KEY_ID || "",
         secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "",
