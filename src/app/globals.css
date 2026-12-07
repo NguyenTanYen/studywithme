@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", "Be Vietnam Pro", ui-sans-serif, sans-serif;
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #071a31;
+  --color-navy: #0b2545;
+
+  --color-accent-400: #ffb547;
+  --color-accent-500: #f59e0b;
+  --color-pop-500: #06b6d4;
+
+  --color-ink: #0b2545;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-surface: #f4f8fd;
+}
+
+html { scroll-behavior: smooth; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+body {
+  background: #fff;
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+@utility container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60; }
+@utility btn-primary { @apply btn bg-linear-to-r from-brand-700 to-brand-500 text-white shadow-md shadow-brand-600/30 hover:from-brand-800 hover:to-brand-600; }
+@utility btn-accent { @apply btn bg-accent-400 text-brand-950 hover:bg-accent-500; }
+@utility btn-navy { @apply btn bg-navy text-white shadow-lg shadow-navy/20 hover:bg-brand-900; }
+@utility btn-outline { @apply btn border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50; }
+@utility btn-ghost { @apply btn text-ink hover:bg-surface; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
+@utility input { @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-ink; }
+@utility card { @apply rounded-2xl border border-line bg-white; }
+@utility badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility alert-error { @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700; }
+@utility alert-success { @apply rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800; }
+@utility skeleton { @apply animate-pulse rounded-xl bg-slate-100; }
+@utility text-gradient { @apply bg-linear-to-r from-brand-800 via-brand-600 to-pop-500 bg-clip-text text-transparent; }
